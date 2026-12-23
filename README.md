@@ -8,7 +8,7 @@
 
 ## Live Preview & Screenshots
 
-- **Interactive Demo (`quick-review`):** [https://clause-guard-green.vercel.app](https://clause-guard-green.vercel.app)
+- **Interactive Demo (`quick-review`):** [https://clauseguard-review.vercel.app](https://clauseguard-review.vercel.app)
 - **Enterprise Engine (`compliance-engine`):** Runs locally via Docker Compose (`PostgreSQL + pgvector` + FastAPI + LangGraph) to avoid persistent cloud vector-DB and LLM hosting overhead.
 
 | Contract Input & Sample Loader | Highlighted Clauses & Risk Findings |

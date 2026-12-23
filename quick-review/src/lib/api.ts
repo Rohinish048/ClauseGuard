@@ -1,5 +1,5 @@
 import { demoReviewFor } from "./fallback.js";
-import { createGeminiClient, getGeminiApiKey, getModelId, type EnvMap, type LlmClient } from "./gemini.js";
+import { createLlmClient, getGeminiApiKey, getGroqApiKey, type EnvMap, type LlmClient } from "./gemini.js";
 import { cors, methodOf, readJsonBody, tooLarge, type HttpRequest, type HttpResponse } from "./http.js";
 import { buildUserPrompt, RETRY_SYSTEM, REVIEW_SYSTEM } from "./prompts.js";
 import { allow, clientIp } from "./rate-limit.js";
@@ -59,8 +59,8 @@ export async function executeReview(
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
 
   const env = deps.env ?? process.env;
-  const apiKey = getGeminiApiKey(env);
-  const resolved = resolveMode(parsed.value.mode, Boolean(apiKey));
+  const hasKey = Boolean(getGroqApiKey(env) || getGeminiApiKey(env));
+  const resolved = resolveMode(parsed.value.mode, hasKey);
   const source = resolveSource(parsed.value);
 
   const finish = (
@@ -85,7 +85,11 @@ export async function executeReview(
     return { ok: true, result: demo(resolved.notice) };
   }
 
-  const client = deps.client ?? createGeminiClient(apiKey!, getModelId(env));
+  const client = deps.client ?? createLlmClient(env);
+  if (!client) {
+    return { ok: true, result: demo("No API key is configured, so this review used the built-in demo findings.") };
+  }
+
   try {
     const modelReview = await completeJsonReview(client, {
       system: REVIEW_SYSTEM,

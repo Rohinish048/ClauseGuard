@@ -12,7 +12,7 @@ import {
   type SampleId,
 } from "./lib/schemas";
 
-const SOURCE_URL = "https://github.com/ottonielmorais2008-rgb/ai-contract-reviewer";
+const SOURCE_URL = "https://github.com/Rohinish048/ClauseGuard";
 const DEFAULT_SAMPLE = SAMPLES[0]!;
 
 function sampleResult(id: SampleId): ReviewResult {
@@ -110,10 +110,34 @@ export function App() {
       <header className="hero">
         <div className="brand">
           <div className="logo" aria-hidden="true">
-            §
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 64 64"
+              fill="none"
+              width="36"
+              height="36"
+            >
+              <rect width="64" height="64" rx="14" fill="#171412" />
+              <rect x="2" y="2" width="60" height="60" rx="12" stroke="#D4A359" strokeOpacity="0.35" strokeWidth="2" />
+              <path
+                d="M32 13L18 19V30.5C18 40.3 23.9 48.6 32 51.5C40.1 48.6 46 40.3 46 30.5V19L32 13Z"
+                stroke="#D4A359"
+                strokeWidth="3"
+                strokeLinejoin="round"
+                fill="#D4A359"
+                fillOpacity="0.12"
+              />
+              <path
+                d="M25.5 31.5L30 36L39 26.5"
+                stroke="#F5E6CC"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
           <div>
-            <h1>AI Contract Reviewer</h1>
+            <h1>ClauseGuard</h1>
             <p className="tagline">
               Paste a contract. Findings come back as validated JSON: the quoted clause, a risk level, a plain-language
               explanation and a suggested edit.

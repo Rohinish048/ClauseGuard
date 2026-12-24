@@ -1,6 +1,6 @@
 # ClauseGuard — Full-Stack AI Contract Compliance & Review Platform
 
-**ClauseGuard** is an AI-augmented contract intelligence and compliance platform that unites two complementary workflows inside a single monorepo: a fast, serverless **React 19 + TypeScript** instant contract reviewer (`apps/quick-review`) for immediate paste-and-review triage, and an autonomous **Python + FastAPI + LangGraph** enterprise compliance engine (`apps/compliance-engine`) for deep multi-agent auditing, hybrid vector/BM25 clause indexing, regulatory crosswalks, and cryptographic audit logging.
+**ClauseGuard** is an AI-augmented contract intelligence and compliance platform that unites two complementary workflows inside a single monorepo: a fast, serverless **React 19 + TypeScript** instant contract reviewer (`apps/quick-review`) for immediate paste-and-review triage—powered by **Groq (`qwen/qwen3.8-27b`)** with automatic **Gemini Flash-Lite (`gemini-3.5-flash-lite`)** and local heuristic fallbacks—and an autonomous **Python + FastAPI + LangGraph** enterprise compliance engine (`apps/compliance-engine`) for deep multi-agent auditing, hybrid vector/BM25 clause indexing, regulatory crosswalks, and cryptographic audit logging.
 
 > **Legal Disclaimer:** ClauseGuard is an automated contract analysis, issue organization, and risk detection utility designed for educational use and to assist compliance officers and legal professionals. It does not provide legal advice, create an attorney–client relationship, or replace licensed legal counsel.
 
@@ -11,13 +11,19 @@
 - **Interactive Demo (`quick-review`):** [https://clauseguard-review.vercel.app](https://clauseguard-review.vercel.app)
 - **Enterprise Engine (`compliance-engine`):** Runs locally via Docker Compose (`PostgreSQL + pgvector` + FastAPI + LangGraph) to avoid persistent cloud vector-DB and LLM hosting overhead.
 
-| Contract Input & Sample Loader | Highlighted Clauses & Risk Findings |
+| 1. Contract Input & Sample Loader | 2. Highlighted Clauses & Risk Findings |
 | :---: | :---: |
-| ![Contract input and sample selector](./assets/review-input.png) | ![Highlighted clauses and findings panel](./assets/findings-view.png) |
+| ![ClauseGuard hero with Groq primary and Gemini fallback badge and sample loader](./assets/review-input.png) | ![Sample freelance agreement highlighted clauses and findings panel](./assets/findings-view.png) |
 
-| Word-Level Redline Diff |
-| :---: |
-| ![Suggested edit word-level diff](./assets/diff-view.png) |
+| 3. Word-Level Redline Diff (Auto-Renewal) | 4. Sample NDA — Non-Compete Redline Diff |
+| :---: | :---: |
+| ![Suggested edit word-level diff for high auto-renewal risk](./assets/diff-view.png) | ![Sample NDA highlighting non-compete, IP assignment, and termination with non-compete redline diff](./assets/nda-noncompete-diff.png) |
+
+| 5. Live AI Review — Custom Pasted SaaS Terms | 6. Offline Demo Fallback — Same Custom SaaS Terms |
+| :---: | :---: |
+| ![Live Groq/Gemini review of custom SaaS agreement flagging 2 high-risk clauses and payment terms redline](./assets/live-saas-review.png) | ![Offline demo heuristic review of the same custom SaaS agreement flagging 1 high and 1 medium risk](./assets/demo-fallback-saas.png) |
+
+* **Live vs. Fallback Comparison (#5 & #6):** Pasting the exact same custom SaaS subscription agreement demonstrates the difference between the live LLM waterfall (`2 high`: Payment Terms + Data and Privacy) and the deterministic local keyword heuristic (`1 high · 1 medium`), while leaving the balanced Support & Uptime clause unflagged in both modes.
 
 ---
 
@@ -27,12 +33,12 @@
 ClauseGuard/
 ├── apps/
 │   ├── quick-review/            # Lightweight React 19 + TS + Vite reviewer (Vercel deployable)
-│   │   ├── api/                 # Vercel serverless /api/review endpoint (Gemini + rate limit)
+│   │   ├── api/                 # Vercel serverless /api/review endpoint (Groq + Gemini fallback + rate limit)
 │   │   ├── public/
 │   │   ├── scripts/
 │   │   ├── server/
 │   │   ├── src/
-│   │   │   └── lib/             # schemas.ts, locate.ts, samples.ts, fallback.ts, api.ts
+│   │   │   └── lib/             # schemas.ts, locate.ts, samples.ts, fallback.ts, gemini.ts, api.ts
 │   │   ├── tests/               # Vitest unit tests
 │   │   ├── LICENSE              # MIT License
 │   │   ├── package.json
@@ -48,7 +54,7 @@ ClauseGuard/
 │       ├── tests/               # Unit & adversarial prompt-injection tests (pytest)
 │       └── pyproject.toml       # Ruff & pytest configuration
 │
-├── assets/                      # README screenshots (review-input.png, findings-view.png, diff-view.png)
+├── assets/                      # README screenshots (6 distinct UI & live/fallback views)
 ├── .gitignore                   # Root ignore rules (node_modules, .venv, .env, dist)
 └── README.md
 ```
@@ -62,6 +68,7 @@ graph TD
     subgraph QuickReview ["apps/quick-review (Instant Web Reviewer — Vercel)"]
         QRUI["React 19 + TypeScript UI (Paste / Samples)"]
         QRApi["Serverless /api/review (Rate Limit + Size Cap)"]
+        QRLLM["Multi-Tier LLM Waterfall (Groq qwen/qwen3.8-27b → Gemini Flash-Lite)"]
         QRZod["Zod Schema Validation + Whitespace-Normalized Quote Locator"]
         QRFallback["Deterministic Sample & Keyword Heuristic Fallback"]
     end
@@ -88,7 +95,7 @@ graph TD
         Ledger[(Chained Block Ledger)]
     end
 
-    QRUI --> QRApi --> QRZod
+    QRUI --> QRApi --> QRLLM --> QRZod
     QRApi --> QRFallback
     UI <--> API
     API --> Ingestion --> Indexer --> PG
@@ -103,11 +110,11 @@ graph TD
 
 ### 1. Instant Contract Reviewer (`apps/quick-review`)
 Designed for zero-friction triage and permanent free hosting on Vercel:
-- **Paste or Load a Sample:** Ships with three labeled educational samples (Freelance Agreement, SaaS Terms, NDA) containing deliberately risky clauses.
-- **Structured LLM Output:** `POST /api/review` sends contract text to Gemini from a Vercel serverless function; responses must pass strict **Zod** validation (with automatic single retry on malformed output).
+- **Paste or Load a Sample:** Ships with three labeled educational samples (Freelance Agreement, SaaS Terms, NDA) containing deliberately risky clauses, plus full support for custom pasted agreements.
+- **Multi-Tier LLM Waterfall & Structured Output:** `POST /api/review` routes contract text through **Groq (`qwen/qwen3.8-27b`)** with hidden reasoning (`reasoning_format: "hidden"`) and JSON mode for clean, fast output, automatically falling back to **Gemini Flash-Lite (`gemini-3.5-flash-lite`)** if Groq fails or rate-limits. Responses must pass strict **Zod** validation (with automatic single retry on malformed output).
 - **Whitespace-Normalized Quote Location:** Matches each quoted span back to the contract even when whitespace differs; unlocated findings remain visible and are explicitly called out.
-- **Clause Highlighting & Word-Level Diffs:** Colors risky clauses by severity, supports click-to-jump navigation, and displays suggested edits as word-level diffs.
-- **Built-in Fallback & Guardrails:** Automatically falls back to canned sample results or a keyword heuristic if `GEMINI_API_KEY` is missing or the model fails. Includes input size caps and per-IP rate limiting.
+- **Clause Highlighting & Word-Level Diffs:** Colors risky clauses by severity across distinct categories (e.g., Auto-Renewal, Non-Compete, IP Assignment, Payment Terms, Data and Privacy), supports click-to-jump navigation, and displays suggested edits as word-level diffs.
+- **Built-in Fallback & Guardrails:** Automatically falls back to canned sample results or a deterministic keyword heuristic if API keys are missing or both providers fail, clearly labeling demo output in the UI. Includes input size caps and per-IP rate limiting.
 
 ### 2. Autonomous Compliance Engine (`apps/compliance-engine`)
 Designed for deep enterprise contract auditing and governance:
@@ -137,7 +144,7 @@ Designed for deep enterprise contract auditing and governance:
 
 | Layer | Technologies |
 |---|---|
-| **Quick Review (`apps/quick-review`)** | React 19, TypeScript, JavaScript, Vite, Zod, Vitest, Vercel Serverless Functions |
+| **Quick Review (`apps/quick-review`)** | React 19, TypeScript, JavaScript, Vite, Zod, Vitest, Vercel Serverless Functions, Groq (`qwen/qwen3.8-27b`), Gemini Flash-Lite fallback |
 | **Compliance Backend (`apps/compliance-engine`)** | Python 3.11+, FastAPI, LangGraph, LangChain, Pydantic v2, PyMuPDF (`fitz`), `python-docx`, SQLAlchemy |
 | **Compliance Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Server-Sent Events (`EventSource`) |
 | **Search & Storage** | PostgreSQL 15+ with `pgvector`, BM25 hybrid retrieval, Docker Compose |
@@ -183,7 +190,7 @@ npm test
 npm run dev
 ```
 
-To enable live Gemini analysis locally, copy `.env.example` to `.env` and set `GEMINI_API_KEY`. Demo samples work out of the box without any API key.
+To enable live analysis locally, copy `.env.example` to `.env` and set `GROQ_API_KEY` (primary, `qwen/qwen3.8-27b`) and/or `GEMINI_API_KEY` (fallback, `gemini-3.5-flash-lite`). Demo samples work out of the box without any API key.
 
 ### Option 2: Run `compliance-engine` (Full Local Stack)
 Requires Python 3.11+, Node.js, and Docker Desktop.

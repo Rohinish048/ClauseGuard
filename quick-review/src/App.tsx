@@ -23,7 +23,8 @@ function sampleResult(id: SampleId): ReviewResult {
     mode: "sample",
     source: "sample",
     sourceLabel: sample.label,
-    notice: "This is a canned educational sample with known risky clauses. It does not call the model.",
+    notice:
+      "Loaded sample preview. Click Review contract to analyze with the live AI model (Groq → Gemini fallback), or Use demo findings for instant offline results.",
     text: sample.text,
   };
 }
@@ -146,7 +147,7 @@ export function App() {
         </div>
         <div className="badges">
           <span className="badge">React + Zod</span>
-          <span className="badge">Gemini optional</span>
+          <span className="badge">Groq · Gemini fallback</span>
           <a className="badge link" href={SOURCE_URL} target="_blank" rel="noreferrer">
             Source
           </a>
@@ -277,10 +278,10 @@ export function App() {
 
       <section className="fineprint">
         <p>
-          Sample contracts are clearly labelled and written with deliberately risky clauses. The live path calls Gemini
-          from a serverless function; the key never ships to the browser. If the key is missing or the model fails, a
-          deterministic demo still runs. Quotes are matched with whitespace normalization; findings that cannot be
-          located stay in the list and are marked as such.
+          Sample contracts are clearly labelled and written with deliberately risky clauses. The live path calls Groq
+          (with automatic Gemini Flash-Lite fallback) from a serverless function; API keys never ship to the browser. If
+          keys are missing or both providers fail, a deterministic demo still runs. Quotes are matched with whitespace
+          normalization; findings that cannot be located stay in the list and are marked as such.
         </p>
         <p>This is an educational demo, not legal advice. Have a qualified lawyer review any real agreement.</p>
       </section>
